@@ -1,0 +1,73 @@
+/*
+ * Joplin sizes a plugin dialog from its own wrapper, #joplin-plugin-content, which is
+ * about 200px wide by default and clips anything wider. A min-width on that wrapper is
+ * what makes the dialog wider; widths on our own elements have no effect on it.
+ */
+#joplin-plugin-content { min-width: 440px; }
+/* The deadline dialog can show four buttons; the content must be at least as wide as that row. */
+#joplin-plugin-content:has(.tn-deadline) { min-width: 500px; }
+/* Phones only (class set by dialog.js from screen.width, never from the dialog's own width). */
+html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has(.tn-deadline) { min-width: 280px; }
+
+/* Colours and fonts come from Joplin's theme variables, so the dialogs follow light/dark themes. */
+.tn-root {
+	box-sizing: border-box;
+	width: 100%;
+	font-family: var(--joplin-font-family, inherit);
+	font-size: var(--joplin-font-size, 14px);
+	line-height: 1.4;
+	color: var(--joplin-color);
+	background: var(--joplin-background-color);
+}
+.tn-root *, .tn-root *::before, .tn-root *::after { box-sizing: border-box; }
+
+.tn-glyph { flex: none; }
+.tn-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px 0; font-size: 1.25em; font-weight: 600; }
+.tn-sub { margin: 0 0 14px 0; opacity: 0.7; overflow-wrap: anywhere; }
+
+.tn-error, .tn-danger {
+	display: flex; align-items: flex-start; gap: 8px;
+	margin: 0 0 12px 0; padding: 8px 10px; border-radius: 3px;
+	border: 1px solid rgba(211, 47, 47, 0.55); background: rgba(211, 47, 47, 0.12); color: var(--joplin-color);
+}
+.tn-danger { margin: 10px 0 0 0; }
+.tn-danger[hidden] { display: none; }
+.tn-error i, .tn-danger i { color: #e53935; margin-top: 2px; }
+
+.tn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.tn-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tn-label { font-size: 0.85em; opacity: 0.75; }
+.tn-input {
+	width: 100%; min-height: 32px; padding: 5px 8px; font: inherit;
+	color: var(--joplin-color); background: var(--joplin-background-color);
+	border: 1px solid var(--joplin-divider-color); border-radius: 3px;
+}
+.tn-input:focus { outline: none; border-color: var(--joplin-color); }
+
+.tn-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 14px 0; }
+.tn-chip {
+	padding: 5px 8px; font: inherit; font-size: 0.9em; cursor: pointer; text-align: center;
+	color: var(--joplin-color); background: transparent;
+	border: 1px solid var(--joplin-divider-color); border-radius: 3px;
+}
+.tn-chip:hover { background: var(--joplin-background-hover); }
+.tn-chip:focus-visible { outline: 1px solid var(--joplin-color); }
+
+.tn-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.tn-check input { margin: 0; }
+
+.tn-list { border: 1px solid var(--joplin-divider-color); border-radius: 3px; max-height: 320px; overflow: auto; margin-top: 10px; }
+.tn-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; cursor: pointer; border-bottom: 1px solid var(--joplin-divider-color); }
+.tn-item:last-child { border-bottom: none; }
+.tn-item:hover, .tn-item:has(input:checked) { background: var(--joplin-background-hover); }
+.tn-item input { margin-top: 3px; }
+.tn-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tn-item-title { font-weight: 600; overflow-wrap: anywhere; }
+.tn-item-sub { font-size: 0.9em; opacity: 0.75; }
+.tn-badge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 3px; font-size: 0.85em; border: 1px solid var(--joplin-divider-color); }
+.tn-badge-danger { border-color: rgba(211, 47, 47, 0.7); background: rgba(211, 47, 47, 0.14); opacity: 1; }
+
+.tn-tablewrap { max-height: 360px; overflow: auto; border: 1px solid var(--joplin-divider-color); border-radius: 3px; }
+.tn-log { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.tn-log th, .tn-log td { padding: 5px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--joplin-divider-color); }
+.tn-mono { font-family: monospace; font-size: 0.85em; overflow-wrap: anywhere; }
