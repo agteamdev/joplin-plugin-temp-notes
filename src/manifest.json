@@ -16,9 +16,27 @@
 		"256": "docs/icon_256.png"
 	},
 	"promo_tile": {
-		"src": "docs/temp-notes.png",
-		"label": "Temp Notes: an hourglass icon and the text Self-destructing notes for Joplin"
+		"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/temp-notes.png",
+		"label": "Temp Notes: a yellow note with a clock and the text Self-destructing notes for Joplin"
 	},
+	"screenshots": [
+		{
+			"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-dialog.png",
+			"label": "Dialog for setting a self-destruct date and time, with quick presets"
+		},
+		{
+			"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-dialog-warning.png",
+			"label": "Permanent deletion shows a clear warning"
+		},
+		{
+			"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-list.png",
+			"label": "List of notes with deadlines, the time left and the deletion mode"
+		},
+		{
+			"src": "https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-settings.png",
+			"label": "Plugin settings page"
+		}
+	],
 	"keywords": [
 		"joplin-plugin",
 		"joplin",

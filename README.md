@@ -4,6 +4,16 @@ Give a note or to-do a self-destruct deadline. When the deadline passes, the plu
 
 Typical uses: one-time passwords, drafts, "today" checklists, anything that should not stay in your notes for long.
 
+## Screenshots
+
+![Deadline dialog](https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-dialog.png)
+
+![Permanent deletion warning](https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-dialog-warning.png)
+
+![Notes with deadlines](https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-list.png)
+
+![Settings](https://raw.githubusercontent.com/agteamdev/joplin-plugin-temp-notes/main/docs/screenshot-settings.png)
+
 ## Usage
 
 1. Open or select a note (on desktop you can select several).
