@@ -2,15 +2,17 @@ import joplin from 'api';
 import { t } from './i18n';
 import { readSettings } from './settings';
 import {
-	Deadline, Mode, NoteInfo, clearDeadline, folderAndDescendants, getDeadline, isInProtectedFolder,
+	Deadline, Mode, NoteInfo, clearDeadline, extendDeadline, folderAndDescendants, getDeadline, isInProtectedFolder,
 	loadFolderIndex, loadNote, parseProtectedList, setDeadline,
 } from './storage';
+import { stripMark } from './titleMark';
 import {
 	HOUR, DAY, Units, floorToMinute, formatLocal, formatRemaining, parseLocalDateTime, toDateInput, toTimeInput,
 } from './time';
 import { buildDialogHtml, buildListHtml, buildLogHtml } from './dialogHtml';
-import { readLog } from './log';
-import { Engine } from './engine';
+import { clearLog, readLog } from './log';
+import { Engine, TrackedNote } from './engine';
+import { AUTO_OFF } from './settings';
 
 export interface Dialogs {
 	deadline: string;
@@ -77,7 +79,7 @@ export async function runSetDeadlineFlow(dialogs: Dialogs, engine: Engine, noteI
 	const hasAny = existing.some(Boolean);
 	const initialAt = first ? first.at : floorToMinute(Date.now()) + DAY;
 	const state = {
-		noteTitle: notes[0].title,
+		noteTitle: stripMark(notes[0].title),
 		count: notes.length,
 		date: toDateInput(initialAt),
 		time: toTimeInput(initialAt),
@@ -141,7 +143,7 @@ function units(): Units {
 	};
 }
 
-// Lists every note with a deadline; edit/remove act on the selected row.
+// Lists every note with a deadline; the buttons act on the selected row.
 export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<void> {
 	for (;;) {
 		await engine.refresh();
@@ -152,16 +154,24 @@ export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<voi
 			.sort((a, b) => a.deadline.at - b.deadline.at)
 			.map(n => ({
 				id: n.id,
-				title: n.title,
+				title: stripMark(n.title),
 				remaining: formatRemaining(n.deadline.at - now, u),
 				deadline: formatLocal(n.deadline.at),
 				permanent: n.deadline.mode === 'permanent',
 				modeLabel: t(n.deadline.mode === 'permanent' ? 'panel.permanent' : 'panel.trash'),
 			}));
+		const notices: string[] = [];
+		if (engine.status.waitingForSync) notices.push(t('list.waitSync'));
+		if (engine.status.bulkPostponed) notices.push(t('list.bulkPostponed'));
 
-		await joplin.views.dialogs.setHtml(dialogs.list, buildListHtml(rows));
+		await joplin.views.dialogs.setHtml(dialogs.list, buildListHtml(rows, notices));
 		await joplin.views.dialogs.setButtons(dialogs.list, [
-			...(rows.length ? [{ id: 'edit', title: t('list.edit') }, { id: 'remove', title: t('list.remove') }] : []),
+			...(rows.length ? [
+				{ id: 'edit', title: t('list.edit') },
+				{ id: 'plus1h', title: t('list.plus1h') },
+				{ id: 'plus1d', title: t('list.plus1d') },
+				{ id: 'remove', title: t('list.remove') },
+			] : []),
 			{ id: 'close', title: t('list.close') },
 		]);
 		const result: any = await joplin.views.dialogs.open(dialogs.list);
@@ -170,6 +180,8 @@ export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<voi
 		const id = result.formData && result.formData.tnList ? String(result.formData.tnList.sel || '') : '';
 		if (!id) continue;
 		if (result.id === 'edit') await runSetDeadlineFlow(dialogs, engine, [id]);
+		else if (result.id === 'plus1h') await extendDeadline(id, HOUR);
+		else if (result.id === 'plus1d') await extendDeadline(id, DAY);
 		else if (result.id === 'remove') await runRemoveDeadline(engine, id);
 	}
 }
@@ -198,15 +210,64 @@ export async function runCancelNotebook(engine: Engine): Promise<void> {
 }
 
 export async function showLog(dialogs: Dialogs): Promise<void> {
-	const entries = (await readLog()).slice().reverse();
-	const rows = entries.map(e => ({
-		title: e.title,
-		id: e.id,
-		deadline: formatLocal(e.deadline),
-		deletedAt: formatLocal(e.deletedAt),
-		mode: t(e.mode === 'permanent' ? 'panel.permanent' : 'panel.trash'),
-	}));
-	await joplin.views.dialogs.setHtml(dialogs.log, buildLogHtml(rows));
-	await joplin.views.dialogs.setButtons(dialogs.log, [{ id: 'close', title: t('log.close') }]);
-	await joplin.views.dialogs.open(dialogs.log);
+	for (;;) {
+		const entries = (await readLog()).slice().reverse();
+		const rows = entries.map(e => ({
+			title: e.title !== undefined ? e.title : t('log.noTitle'),
+			id: e.id,
+			deadline: formatLocal(e.deadline),
+			deletedAt: formatLocal(e.deletedAt),
+			mode: t(e.mode === 'permanent' ? 'panel.permanent' : 'panel.trash'),
+		}));
+		await joplin.views.dialogs.setHtml(dialogs.log, buildLogHtml(rows));
+		await joplin.views.dialogs.setButtons(dialogs.log, [
+			{ id: 'close', title: t('log.close') },
+			...(rows.length ? [{ id: 'clear', title: t('log.clear') }] : []),
+		]);
+		const result: any = await joplin.views.dialogs.open(dialogs.log);
+		if (result.id !== 'clear') return;
+		if (await confirm(t('confirm.clearLog'))) await clearLog();
+	}
+}
+
+// Asks before a large batch of expired notes is deleted (clock errors, long breaks).
+export async function askBulkDelete(entries: TrackedNote[]): Promise<boolean> {
+	const shown = entries.slice(0, 8).map(e => `- ${stripMark(e.title) || t('list.untitled')}`);
+	if (entries.length > shown.length) shown.push(t('confirm.bulkMore', { n: entries.length - shown.length }));
+	return await confirm(t('confirm.bulk', { n: entries.length, list: shown.join('\n') }));
+}
+
+// ---- automatic deadline for a notebook (settings) --------------------------
+
+// Runs when the notebook setting changes, or at start if it was never confirmed.
+export async function runAutoNotebookChange(engine: Engine): Promise<void> {
+	const s = await readSettings();
+	if (s.autoNotebook === AUTO_OFF) {
+		if (s.autoConfirmed) await joplin.settings.setValue('autoConfirmed', '');
+		engine.resetAuto();
+		return;
+	}
+	if (s.autoNotebook === s.autoConfirmed) return;
+
+	const index = await loadFolderIndex();
+	if (!index.byId.has(s.autoNotebook)) return;
+
+	// Existing notes are never scheduled silently: ask first.
+	const unhandled = await engine.autoUnhandled(s.autoNotebook, s);
+	const applyToExisting = unhandled.length > 0
+		&& await confirm(t('confirm.autoExisting', { hours: s.autoHours, n: unhandled.length }));
+	await engine.autoSetup(s.autoNotebook, s, applyToExisting);
+	await joplin.settings.setValue('autoConfirmed', s.autoNotebook);
+	await engine.refresh();
+}
+
+// Switching the automatic mode to "permanent" needs the same explicit confirmation.
+export async function runAutoModeChange(): Promise<void> {
+	const s = await readSettings();
+	if (s.autoMode !== 'permanent' || s.permanentConfirmed) return;
+	if (await confirm(t('confirm.autoPermanent'))) {
+		await joplin.settings.setValue('permanentConfirmed', true);
+	} else {
+		await joplin.settings.setValue('autoMode', 'trash');
+	}
 }

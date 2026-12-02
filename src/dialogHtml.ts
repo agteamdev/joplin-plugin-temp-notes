@@ -21,7 +21,7 @@ export function buildDialogHtml(s: DialogState): string {
 		.map(id => `<button type="button" class="tn-chip" data-preset="${id}">${escapeHtml(t(`preset.${id}`))}</button>`)
 		.join('');
 	return `
-<div class="tn-root tn-deadline">
+<div class="tn-root tn-w500">
 	<div class="tn-title">${GLYPH}<span>${escapeHtml(t('dialog.title'))}</span></div>
 	<div class="tn-sub">${escapeHtml(subtitle)}</div>
 	${s.error ? `<div class="tn-error"><i class="fas fa-exclamation-circle"></i><span>${escapeHtml(s.error)}</span></div>` : ''}
@@ -55,7 +55,7 @@ export interface ListRow {
 	modeLabel: string;
 }
 
-export function buildListHtml(rows: ListRow[]): string {
+export function buildListHtml(rows: ListRow[], notices: string[] = []): string {
 	const body = rows.length
 		? `<form name="tnList"><div class="tn-list">${rows.map((r, i) => `
 			<label class="tn-item">
@@ -67,9 +67,10 @@ export function buildListHtml(rows: ListRow[]): string {
 				</span>
 			</label>`).join('')}</div></form>`
 		: `<p class="tn-sub">${escapeHtml(t('list.empty'))}</p>`;
-	return `<div class="tn-root">
+	const noticeHtml = notices.map(n => `<div class="tn-notice"><i class="fas fa-info-circle"></i><span>${escapeHtml(n)}</span></div>`).join('');
+	return `<div class="tn-root tn-w600">
 		<div class="tn-title">${GLYPH}<span>${escapeHtml(t('list.title'))}</span></div>
-		${body}</div>`;
+		${noticeHtml}${body}</div>`;
 }
 
 export function buildLogHtml(rows: { title: string; id: string; deadline: string; deletedAt: string; mode: string }[]): string {

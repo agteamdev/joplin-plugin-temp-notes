@@ -2,8 +2,36 @@ import joplin from 'api';
 import { MenuItemLocation, ToolbarButtonLocation } from 'api/types';
 import { initI18n, t } from './i18n';
 import { registerSettings } from './settings';
+import { loadFolderIndex } from './storage';
 import { Engine } from './engine';
-import { createDialogs, runCancelNotebook, runListFlow, runSetDeadlineFlow, showLog } from './ui';
+import {
+	askBulkDelete, createDialogs, runAutoModeChange, runAutoNotebookChange, runCancelNotebook, runListFlow,
+	runSetDeadlineFlow, showLog,
+} from './ui';
+
+// Dropdown for the "automatic deadline" setting: notebook id -> "Parent / Child".
+async function notebookOptions(): Promise<Record<string, string>> {
+	try {
+		const index = await loadFolderIndex();
+		const pathOf = (id: string): string => {
+			const parts: string[] = [];
+			const seen = new Set<string>();
+			let current = id;
+			while (current && !seen.has(current) && index.byId.has(current)) {
+				seen.add(current);
+				const f = index.byId.get(current)!;
+				parts.unshift(f.title || '?');
+				current = f.parent_id;
+			}
+			return parts.join(' / ');
+		};
+		const entries = [...index.byId.keys()].map(id => [id, pathOf(id)] as [string, string]);
+		entries.sort((a, b) => a[1].localeCompare(b[1]));
+		return Object.fromEntries(entries);
+	} catch (_e) {
+		return {};
+	}
+}
 
 // Selected notes on desktop; on mobile the open note (selection may be empty).
 async function currentNoteIds(): Promise<string[]> {
@@ -16,12 +44,13 @@ async function currentNoteIds(): Promise<string[]> {
 joplin.plugins.register({
 	onStart: async function() {
 		await initI18n();
-		await registerSettings();
+		await registerSettings(await notebookOptions());
 
 		const platform = (await joplin.versionInfo()).platform;
 		const isDesktop = platform === 'desktop';
 
 		const engine = new Engine();
+		engine.askBulk = askBulkDelete;
 		const dialogs = await createDialogs();
 
 		const SET = 'tempNotes.setDeadline';
@@ -76,11 +105,21 @@ joplin.plugins.register({
 		}
 
 		await joplin.settings.onChange(async (event: any) => {
-			if (event.keys && event.keys.includes('tickMinutes')) await engine.restartTimer();
+			const keys: string[] = (event && event.keys) || [];
+			if (keys.includes('tickMinutes')) await engine.restartTimer();
+			if (keys.includes('markTitles')) await engine.refresh();
+			if (keys.includes('autoMode')) await runAutoModeChange();
+			if (keys.includes('autoNotebook')) await runAutoNotebookChange(engine);
 		});
-		await joplin.workspace.onSyncComplete(async () => { await engine.tick(); });
+		await joplin.workspace.onSyncStart(() => { engine.noteSyncStart(); });
+		await joplin.workspace.onSyncComplete(async (event: any) => {
+			engine.noteSyncComplete(!!(event && event.withErrors));
+			await engine.tick();
+		});
 
 		await engine.start();
+		// A notebook chosen in the settings but never confirmed (for example, set before this version).
+		void runAutoNotebookChange(engine);
 		console.info(`[temp-notes] started (${platform})`);
 	},
 });

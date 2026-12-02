@@ -32,8 +32,9 @@
 		if (!wrap) return;
 		var narrow = document.documentElement.classList.contains('tn-narrow');
 		var wide = !!document.querySelector('.tn-wide');
-		var deadline = !!document.querySelector('.tn-deadline');
-		wrap.style.minWidth = (narrow ? 280 : (wide ? 760 : (deadline ? 500 : 440))) + 'px';
+		var w500 = !!document.querySelector('.tn-w500');
+		var w600 = !!document.querySelector('.tn-w600');
+		wrap.style.minWidth = (narrow ? 280 : (wide ? 760 : (w600 ? 600 : (w500 ? 500 : 440)))) + 'px';
 	}
 	sizeWrapper();
 

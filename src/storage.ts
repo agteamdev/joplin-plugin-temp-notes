@@ -1,5 +1,6 @@
 import joplin from 'api';
 import { ModelType } from 'api/types';
+import { addMark, hasMark, stripMark } from './titleMark';
 
 export type Mode = 'trash' | 'permanent';
 
@@ -27,8 +28,9 @@ export const NOTE_FIELDS = ['id', 'parent_id', 'title', 'is_todo', 'todo_complet
 const USERDATA_KEY = 'deadline';
 const CURRENT_FORMAT = 2;
 // Joplin before 3.5 lower-cases tag titles, so titles are always compared case-insensitively.
-export const INDEX_TAG_TITLE = 'Temp Notes';
-const LEGACY_TAG_TITLE = 'temp-notes'; // name used by early test builds; renamed on first use
+export const INDEX_TAG_TITLE = '🕒 Temp Notes';
+// Names used by earlier builds. The tag is renamed in place on first use, so its notes keep their deadlines.
+const LEGACY_TAG_TITLES = ['Temp Notes', 'temp-notes'];
 
 // Reads any stored format and returns the current in-memory shape.
 // Add a new case here whenever CURRENT_FORMAT changes, so old data survives.
@@ -81,9 +83,10 @@ export async function findIndexTagId(): Promise<string | null> {
 		tagIdCache = current.id;
 		return tagIdCache;
 	}
-	// Migrate the old tag name in place, so notes keep their deadlines.
-	const legacy = tags.find(t => sameTitle(t, LEGACY_TAG_TITLE));
-	if (legacy) {
+	// Migrate an old tag name in place.
+	for (const legacyTitle of LEGACY_TAG_TITLES) {
+		const legacy = tags.find(t => sameTitle(t, legacyTitle));
+		if (!legacy) continue;
 		try {
 			await joplin.data.put(['tags', legacy.id], null, { title: INDEX_TAG_TITLE });
 		} catch (_e) { /* keep working with the old name */ }
@@ -99,6 +102,61 @@ async function ensureIndexTagId(): Promise<string> {
 	const created = await joplin.data.post(['tags'], null, { title: INDEX_TAG_TITLE });
 	tagIdCache = created.id;
 	return created.id;
+}
+
+
+// ---- optional title mark -------------------------------------------------
+
+async function markTitlesEnabled(): Promise<boolean> {
+	try {
+		return !!(await joplin.settings.value('markTitles'));
+	} catch (_e) {
+		return false;
+	}
+}
+
+export async function ensureMark(noteId: string): Promise<void> {
+	try {
+		const note = await joplin.data.get(['notes', noteId], { fields: ['title'] });
+		if (!hasMark(note.title)) await joplin.data.put(['notes', noteId], null, { title: addMark(note.title) });
+	} catch (_e) { /* note gone: nothing to mark */ }
+}
+
+export async function removeMark(noteId: string): Promise<void> {
+	try {
+		const note = await joplin.data.get(['notes', noteId], { fields: ['title'] });
+		if (hasMark(note.title)) await joplin.data.put(['notes', noteId], null, { title: stripMark(note.title) });
+	} catch (_e) { /* note gone: nothing to clean */ }
+}
+
+// ---- automatic deadline marker (so a note is handled only once) ----------
+
+const AUTO_KEY = 'auto';
+
+export async function hasAutoMarker(noteId: string): Promise<boolean> {
+	try {
+		const raw: any = await joplin.data.userDataGet(ModelType.Note, noteId, AUTO_KEY);
+		// A duplicated note carries the original's marker: it does not count as handled.
+		return !!raw && raw.v === 1 && raw.nid === noteId;
+	} catch (_e) {
+		return false;
+	}
+}
+
+export async function setAutoMarker(noteId: string): Promise<void> {
+	await joplin.data.userDataSet(ModelType.Note, noteId, AUTO_KEY, { v: 1, nid: noteId });
+}
+
+export async function listNotesInFolder(folderId: string): Promise<NoteInfo[]> {
+	return await getAll(['folders', folderId, 'notes'], { fields: NOTE_FIELDS });
+}
+
+// Moves a deadline later. Starts from the current deadline, or from now if it already passed.
+export async function extendDeadline(noteId: string, deltaMs: number, now: number = Date.now()): Promise<boolean> {
+	const current = await getDeadline(noteId);
+	if (!current) return false;
+	await setDeadline(noteId, { at: Math.max(current.at, now) + deltaMs, mode: current.mode });
+	return true;
 }
 
 export async function getDeadline(noteId: string): Promise<Deadline | null> {
@@ -132,6 +190,7 @@ async function writeDeadline(noteId: string, deadline: Deadline): Promise<void> 
 
 export async function setDeadline(noteId: string, deadline: Deadline): Promise<void> {
 	await writeDeadline(noteId, deadline);
+	if (await markTitlesEnabled()) await ensureMark(noteId);
 	const tagId = await ensureIndexTagId();
 	try {
 		await joplin.data.post(['tags', tagId, 'notes'], null, { id: noteId });
@@ -146,6 +205,7 @@ export async function clearDeadline(noteId: string): Promise<void> {
 	try {
 		await joplin.data.userDataDelete(ModelType.Note, noteId, USERDATA_KEY);
 	} catch (_e) { /* note gone or no data */ }
+	await removeMark(noteId);
 	try {
 		const tagId = await findIndexTagId();
 		if (tagId) await joplin.data.delete(['tags', tagId, 'notes', noteId]);

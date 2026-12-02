@@ -13,9 +13,11 @@ Made for things that should not stay in your notes for long: one-time passwords 
 - Set a deadline (date and time, to the minute) on notes and to-dos, one at a time or on a whole selection.
 - Quick presets: in 1 hour, in 24 hours, in 7 days, end of day, end of week.
 - Two deletion modes, chosen per note: **move to trash** (default, can be restored) or **delete permanently**.
-- A list of all notes with a deadline, with the time left, where you can edit or remove deadlines.
-- Safety nets: a warning for deadlines shorter than 60 minutes, a one-time confirmation before the first permanent deadline, protected notebooks, and a choice for completed to-dos.
-- A deletion log for transparency.
+- A list of all notes with a deadline, with the time left, where you can edit, extend (+1 hour, +1 day) or remove deadlines.
+- **Automatic deadline for a notebook**: pick a notebook in the settings, and every new note in it gets a deadline by itself.
+- Optional 🕒 mark in the title of notes that have a deadline.
+- Safety nets: a warning for deadlines shorter than 60 minutes, a one-time confirmation before the first permanent deadline, protected notebooks, a choice for completed to-dos, a wait for a recent sync before deleting, and a question before a large batch is deleted.
+- A deletion log for transparency, with control over whether note titles are stored.
 - Deadlines are stored in the note's plugin data, so they survive restarts and sync, and do not live in the note text.
 - Interface in English, Ukrainian and Russian, following the Joplin language. Dialogs follow the Joplin light and dark themes.
 - Fully local: the plugin makes no network requests.
@@ -66,8 +68,8 @@ If the deadline is less than 60 minutes away, the plugin asks you to confirm.
 
 ### See what is scheduled
 
-- `Tools > Show notes with deadlines`, or the **All deadlines...** button in the deadline dialog, opens the list with the time left and the deletion mode. Select a row, then **Edit** or **Remove deadline**.
-- Notes with a deadline also carry the tag **Temp Notes**. Click it in the sidebar to filter the note list down to those notes. Please do not delete or rename this tag. (Joplin older than 3.5 shows tag names in lower case.)
+- `Tools > Show notes with deadlines`, or the **All deadlines...** button in the deadline dialog, opens the list with the time left and the deletion mode. Select a row, then **Edit**, **+1 hour**, **+1 day** or **Remove deadline**. Extending counts from the current deadline, or from now if it has already passed.
+- Notes with a deadline also carry the tag **🕒 Temp Notes**. Click it in the sidebar to filter the note list down to those notes. Please do not delete or rename this tag. (Joplin older than 3.5 shows tag names in lower case.)
 
 ### Change or remove a deadline
 
@@ -86,9 +88,28 @@ A note restored from the trash does not get deleted again: its deadline is clear
 
 Add notebook titles to **Protected notebooks** in the settings. Notes in them (and in their sub-notebooks) cannot get deadlines, and deadlines that already exist on them are never executed.
 
+### Automatic deadline for a notebook
+
+In the settings, choose a notebook under **Automatic deadline for a notebook**, and set the number of hours and the deletion mode. Notes created in that notebook, or moved into it (sub-notebooks included), get a deadline by themselves.
+
+- When you choose the notebook, the plugin asks whether the notes that are already in it should be scheduled too. **Existing notes are never scheduled without your answer.**
+- A note is handled only once. If you remove its deadline, it will not get one again.
+- A note that already has a deadline keeps it. Protected notebooks are skipped.
+- Choosing automatic **permanent** deletion asks for the same one-time confirmation as the dialog does.
+- The notebook list is read when Joplin starts, so restart Joplin after creating a new notebook.
+
+### Title mark
+
+Turn on **Mark notes with a deadline in the title** to see 🕒 before the title of every note with a deadline. This really changes the note title: it syncs to your other devices, and it affects sorting by title. The mark is removed when the deadline is removed or executed, and when you turn the setting off. If you plan to uninstall the plugin, turn the setting off first.
+
+### Safety checks
+
+- **Wait for a recent sync.** When synchronisation is set up, notes are deleted only if a sync finished successfully within the last 30 minutes (adjustable, 0 turns it off). This stops a device with outdated data from deleting a note whose deadline you extended on another device. Expired notes wait, and the list tells you so.
+- **Ask before a large batch.** If more than 5 notes are due at once (adjustable, 0 turns it off), for example after a long break or with a wrong system clock, the plugin lists them and asks before deleting. If you decline, it asks again in an hour.
+
 ### Other commands
 
-- `Tools > Show Temp Notes deletion log`
+- `Tools > Show Temp Notes deletion log` (you can also clear the log there)
 - `Tools > Cancel all deadlines in the current notebook`
 
 ## Settings
@@ -102,8 +123,15 @@ Add notebook titles to **Protected notebooks** in the settings. Notes in them (a
 | Completed to-dos at the deadline | Delete them | Delete completed to-dos at the deadline, or skip them. |
 | Confirm before first use of permanent deletion | On | Shows a one-time confirmation the first time a permanent deadline is set. |
 | Protected notebooks | empty | Notebook titles separated by commas or new lines. |
+| Wait for a recent sync before deleting (minutes) | 30 | See Safety checks. 0 turns it off. Ignored when sync is not set up. |
+| Ask before deleting more than this many notes at once | 5 | See Safety checks. 0 turns it off. |
+| Automatic deadline for a notebook | Off | Notebook whose new notes get a deadline automatically. |
+| Automatic deadline: hours after the note appears | 24 | Time until the automatic deadline. |
+| Automatic deadline: deletion mode | Move to trash | Mode used for automatic deadlines. |
+| Mark notes with a deadline in the title | Off | Puts 🕒 before the title. |
 | Also delete note history on permanent deletion | On | Tries to remove saved versions of the note before deleting it. |
 | Keep a deletion log | On | Records every deletion made by the plugin. |
+| Note titles in the deletion log | Only for notes moved to the trash | Titles of permanently deleted notes are not stored by default, so the log does not keep what you wanted gone. |
 | Deletion log size (entries) | 200 | The oldest entries are dropped when the limit is reached. |
 
 ## How it works
@@ -112,6 +140,7 @@ Add notebook titles to **Protected notebooks** in the settings. Notes in them (a
 - The deadline is saved in the note's plugin data and syncs with the note. The plugin remembers which note a deadline belongs to, so a copy of a note does not inherit it.
 - Deletions made by the plugin sync to your other devices like any other deletion.
 - Plugin settings and the deletion log are local to each Joplin profile.
+- Joplin can empty its trash after a number of days (a Joplin setting), so "move to trash" is a safety net only for that long.
 
 ## Important limitations
 
@@ -119,6 +148,7 @@ Add notebook titles to **Protected notebooks** in the settings. Notes in them (a
 - **Deletion syncs to all your devices.** With permanent deletion this cannot be undone.
 - **Note history.** Joplin's note history may keep the old content of a deleted note. Permanent mode tries to delete it, but this is not guaranteed. If privacy matters, also turn off or clear note history in Joplin.
 - **Copies outside Joplin** (backups, third-party tools, sync targets) are not controlled by this plugin.
+- **Attachments.** Deleting a note does not necessarily remove its attachments at the same moment. If attachments are sensitive, check how your Joplin cleans up unused attachments.
 - **The deletion log cannot restore notes.** It exists for transparency and debugging only. A permanently deleted note cannot be brought back from it.
 - The deadline relies on the clock of the device that runs Joplin. A wrong system time can delete notes too early or too late.
 

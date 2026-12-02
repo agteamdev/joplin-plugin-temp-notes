@@ -4,10 +4,11 @@
  * what makes the dialog wider; widths on our own elements have no effect on it.
  */
 #joplin-plugin-content { min-width: 440px; }
-/* The deadline dialog can show four buttons; the content must be at least as wide as that row. */
-#joplin-plugin-content:has(.tn-deadline) { min-width: 500px; }
+/* The dialog's button row must fit: four buttons in the deadline dialog, five in the list (each button is ~100px wide). */
+#joplin-plugin-content:has(.tn-w500) { min-width: 500px; }
+#joplin-plugin-content:has(.tn-w600) { min-width: 600px; }
 /* Phones only (class set by dialog.js from screen.width, never from the dialog's own width). */
-html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has(.tn-deadline) { min-width: 280px; }
+html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has(.tn-w500), html.tn-narrow #joplin-plugin-content:has(.tn-w600) { min-width: 280px; }
 
 /* Colours and fonts come from Joplin's theme variables, so the dialogs follow light/dark themes. */
 .tn-root {
@@ -56,6 +57,11 @@ html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has
 .tn-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .tn-check input { margin: 0; }
 
+.tn-notice {
+	display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0 0; padding: 8px 10px; border-radius: 3px;
+	border: 1px solid var(--joplin-divider-color); background: var(--joplin-background-hover); color: var(--joplin-color);
+}
+.tn-notice i { margin-top: 2px; opacity: 0.8; }
 .tn-list { border: 1px solid var(--joplin-divider-color); border-radius: 3px; max-height: 320px; overflow: auto; margin-top: 10px; }
 .tn-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; cursor: pointer; border-bottom: 1px solid var(--joplin-divider-color); }
 .tn-item:last-child { border-bottom: none; }
