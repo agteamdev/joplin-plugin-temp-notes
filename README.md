@@ -154,7 +154,7 @@ Turn on **Mark notes with a deadline in the title** to see 🕒 before the title
 
 ## Mobile
 
-The plugin declares mobile support (Joplin mobile 3.0 or newer), but it has not been tested on a phone yet, and plugin support in Joplin mobile is still limited. There are no menus on mobile: use the button in the editor toolbar, and the **All deadlines...** button in the dialog to see the list.
+The plugin works on Joplin mobile (3.0 or newer). There are no menus on mobile: use the clock button in the editor toolbar to set a deadline, and the **All deadlines...** button in the dialog to see the list. Everything else, including the settings, works as on desktop.
 
 ## Development
 
