@@ -14,6 +14,13 @@ import { clearLog, readLog } from './log';
 import { Engine, TrackedNote } from './engine';
 import { AUTO_OFF } from './settings';
 
+// Phones fit only two or three dialog buttons in a row (Joplin does not wrap them), so on mobile
+// the dialogs use fewer buttons and the list takes its action from a selector inside the dialog.
+let mobile = false;
+export function setMobile(value: boolean): void {
+	mobile = value;
+}
+
 export interface Dialogs {
 	deadline: string;
 	list: string;
@@ -88,12 +95,19 @@ export async function runSetDeadlineFlow(dialogs: Dialogs, engine: Engine, noteI
 	};
 
 	const handle = dialogs.deadline;
-	await joplin.views.dialogs.setButtons(handle, [
-		{ id: 'ok', title: t('dialog.ok') },
-		{ id: 'cancel', title: t('dialog.cancel') },
-		...(hasAny ? [{ id: 'remove', title: t('dialog.remove') }] : []),
-		{ id: 'list', title: t('dialog.listBtn') },
-	]);
+	await joplin.views.dialogs.setButtons(handle, mobile
+		? [
+			// Removing a deadline on a phone: open the list and choose "Remove deadline".
+			{ id: 'ok', title: t('dialog.ok') },
+			{ id: 'cancel', title: t('dialog.cancel') },
+			{ id: 'list', title: t('dialog.listBtn') },
+		]
+		: [
+			{ id: 'ok', title: t('dialog.ok') },
+			{ id: 'cancel', title: t('dialog.cancel') },
+			...(hasAny ? [{ id: 'remove', title: t('dialog.remove') }] : []),
+			{ id: 'list', title: t('dialog.listBtn') },
+		]);
 
 	for (;;) {
 		await joplin.views.dialogs.setHtml(handle, buildDialogHtml(state));
@@ -164,25 +178,33 @@ export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<voi
 		if (engine.status.waitingForSync) notices.push(t('list.waitSync'));
 		if (engine.status.bulkPostponed) notices.push(t('list.bulkPostponed'));
 
-		await joplin.views.dialogs.setHtml(dialogs.list, buildListHtml(rows, notices));
-		await joplin.views.dialogs.setButtons(dialogs.list, [
-			...(rows.length ? [
-				{ id: 'edit', title: t('list.edit') },
-				{ id: 'plus1h', title: t('list.plus1h') },
-				{ id: 'plus1d', title: t('list.plus1d') },
-				{ id: 'remove', title: t('list.remove') },
-			] : []),
-			{ id: 'close', title: t('list.close') },
-		]);
+		await joplin.views.dialogs.setHtml(dialogs.list, buildListHtml(rows, notices, mobile && rows.length > 0));
+		await joplin.views.dialogs.setButtons(dialogs.list, mobile
+			? [
+				...(rows.length ? [{ id: 'ok', title: t('dialog.ok') }] : []),
+				{ id: 'close', title: t('list.close') },
+			]
+			: [
+				...(rows.length ? [
+					{ id: 'edit', title: t('list.edit') },
+					{ id: 'plus1h', title: t('list.plus1h') },
+					{ id: 'plus1d', title: t('list.plus1d') },
+					{ id: 'remove', title: t('list.remove') },
+				] : []),
+				{ id: 'close', title: t('list.close') },
+			]);
 		const result: any = await joplin.views.dialogs.open(dialogs.list);
 		if (result.id === 'close') return;
 
-		const id = result.formData && result.formData.tnList ? String(result.formData.tnList.sel || '') : '';
+		const form = (result.formData && result.formData.tnList) || {};
+		const id = String(form.sel || '');
 		if (!id) continue;
-		if (result.id === 'edit') await runSetDeadlineFlow(dialogs, engine, [id]);
-		else if (result.id === 'plus1h') await extendDeadline(id, HOUR);
-		else if (result.id === 'plus1d') await extendDeadline(id, DAY);
-		else if (result.id === 'remove') await runRemoveDeadline(engine, id);
+		// Desktop: the pressed button is the action. Phone: OK, with the action chosen inside the dialog.
+		const action = mobile ? String(form.action || 'edit') : String(result.id);
+		if (action === 'edit') await runSetDeadlineFlow(dialogs, engine, [id]);
+		else if (action === 'plus1h') await extendDeadline(id, HOUR);
+		else if (action === 'plus1d') await extendDeadline(id, DAY);
+		else if (action === 'remove') await runRemoveDeadline(engine, id);
 	}
 }
 

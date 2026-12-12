@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- **Fixed (mobile):** the buttons of the deadline list and of the deadline dialog no longer run off the screen. On a phone the list now has an action selector (Edit, +1 hour, +1 day, Remove deadline) inside the dialog, and the deadline dialog has three buttons.
+
 ## 0.2.0
 
 - **Fixed:** a note with a permanent deadline was moved to the trash instead of being deleted. The result is now checked, and the log records what really happened.

@@ -154,7 +154,9 @@ Turn on **Mark notes with a deadline in the title** to see 🕒 before the title
 
 ## Mobile
 
-The plugin works on Joplin mobile (3.0 or newer). There are no menus on mobile: use the clock button in the editor toolbar to set a deadline, and the **All deadlines...** button in the dialog to see the list. Everything else, including the settings, works as on desktop.
+The plugin works on Joplin mobile (3.0 or newer). There are no menus on mobile: use the clock button in the editor toolbar to set a deadline, and the **All deadlines...** button in the dialog to see the list.
+
+Phones have room for only a few dialog buttons, so on mobile the list works a little differently: select a note, choose an action (**Edit**, **+1 hour**, **+1 day** or **Remove deadline**) inside the dialog, and press OK. To remove a deadline on a phone, use this list. Everything else, including the settings, works as on desktop.
 
 ## Development
 

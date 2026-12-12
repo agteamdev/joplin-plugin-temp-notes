@@ -65,6 +65,7 @@ const en: Record<string, string> = {
 	'list.empty': 'No notes with a deadline.',
 	'list.edit': 'Edit',
 	'list.remove': 'Remove deadline',
+	'list.action': 'Action',
 	'list.close': 'Close',
 	'list.untitled': '(untitled)',
 

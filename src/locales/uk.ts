@@ -65,6 +65,7 @@ const uk: Record<string, string> = {
 	'list.empty': 'Немає нотаток із дедлайном.',
 	'list.edit': 'Змінити',
 	'list.remove': 'Зняти дедлайн',
+	'list.action': 'Дія',
 	'list.close': 'Закрити',
 	'list.untitled': '(без назви)',
 

@@ -77,3 +77,15 @@ html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has
 .tn-log { border-collapse: collapse; width: 100%; font-size: 0.9em; }
 .tn-log th, .tn-log td { padding: 5px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--joplin-divider-color); }
 .tn-mono { font-family: monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+
+/* Action choice inside the list dialog (phones): radio buttons drawn as chips. */
+.tn-actions-label { margin-top: 12px; }
+.tn-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tn-chipradio { position: relative; cursor: pointer; }
+.tn-chipradio input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.tn-chipradio span {
+	display: inline-block; padding: 6px 12px; border-radius: 3px; font-size: 0.95em;
+	color: var(--joplin-color); border: 1px solid var(--joplin-divider-color); background: transparent;
+}
+.tn-chipradio input:checked + span { background: var(--joplin-background-hover); border-color: var(--joplin-color); font-weight: 600; }
+.tn-chipradio input:focus-visible + span { outline: 1px solid var(--joplin-color); }

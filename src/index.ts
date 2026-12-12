@@ -6,7 +6,7 @@ import { loadFolderIndex } from './storage';
 import { Engine } from './engine';
 import {
 	askBulkDelete, createDialogs, runAutoModeChange, runAutoNotebookChange, runCancelNotebook, runListFlow,
-	runSetDeadlineFlow, showLog,
+	runSetDeadlineFlow, setMobile, showLog,
 } from './ui';
 
 // Dropdown for the "automatic deadline" setting: notebook id -> "Parent / Child".
@@ -48,6 +48,7 @@ joplin.plugins.register({
 
 		const platform = (await joplin.versionInfo()).platform;
 		const isDesktop = platform === 'desktop';
+		setMobile(!isDesktop);
 
 		const engine = new Engine();
 		engine.askBulk = askBulkDelete;

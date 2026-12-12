@@ -55,7 +55,20 @@ export interface ListRow {
 	modeLabel: string;
 }
 
-export function buildListHtml(rows: ListRow[], notices: string[] = []): string {
+export type ListAction = 'edit' | 'plus1h' | 'plus1d' | 'remove';
+const LIST_ACTIONS: { id: ListAction; key: string }[] = [
+	{ id: 'edit', key: 'list.edit' },
+	{ id: 'plus1h', key: 'list.plus1h' },
+	{ id: 'plus1d', key: 'list.plus1d' },
+	{ id: 'remove', key: 'list.remove' },
+];
+
+// withActions: show the action choice inside the dialog (phones have room for only two or three real buttons).
+export function buildListHtml(rows: ListRow[], notices: string[] = [], withActions = false): string {
+	const actionsHtml = withActions
+		? `<div class="tn-label tn-actions-label">${escapeHtml(t('list.action'))}</div><div class="tn-actions">${LIST_ACTIONS.map((a, i) =>
+			`<label class="tn-chipradio"><input type="radio" name="action" value="${a.id}" ${i === 0 ? 'checked' : ''}><span>${escapeHtml(t(a.key))}</span></label>`).join('')}</div>`
+		: '';
 	const body = rows.length
 		? `<form name="tnList"><div class="tn-list">${rows.map((r, i) => `
 			<label class="tn-item">
@@ -65,7 +78,7 @@ export function buildListHtml(rows: ListRow[], notices: string[] = []): string {
 					<span class="tn-item-sub">${escapeHtml(r.remaining)} · ${escapeHtml(r.deadline)}
 						<span class="tn-badge ${r.permanent ? 'tn-badge-danger' : ''}">${escapeHtml(r.modeLabel)}</span></span>
 				</span>
-			</label>`).join('')}</div></form>`
+			</label>`).join('')}</div>${actionsHtml}</form>`
 		: `<p class="tn-sub">${escapeHtml(t('list.empty'))}</p>`;
 	const noticeHtml = notices.map(n => `<div class="tn-notice"><i class="fas fa-info-circle"></i><span>${escapeHtml(n)}</span></div>`).join('');
 	return `<div class="tn-root tn-w600">

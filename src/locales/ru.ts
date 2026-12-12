@@ -65,6 +65,7 @@ const ru: Record<string, string> = {
 	'list.empty': 'Нет заметок с дедлайном.',
 	'list.edit': 'Изменить',
 	'list.remove': 'Снять дедлайн',
+	'list.action': 'Действие',
 	'list.close': 'Закрыть',
 	'list.untitled': '(без названия)',
 

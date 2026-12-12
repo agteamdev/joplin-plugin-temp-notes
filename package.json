@@ -1,6 +1,6 @@
 {
   "name": "joplin-plugin-temp-notes",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Set a self-destruct date and time on Joplin notes and to-dos. At the deadline the note is moved to the trash or deleted permanently.",
   "author": "al3xg0r",
   "homepage": "https://github.com/agteamdev/joplin-plugin-temp-notes#readme",
