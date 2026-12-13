@@ -24,7 +24,11 @@
 
 	// Dialogs size to their content, so a width in % or vw would collapse. Use the
 	// device screen width to switch to a full-width layout on phones only.
-	if (window.screen && window.screen.width <= 600) document.documentElement.classList.add('tn-narrow');
+	if (window.screen && window.screen.width <= 600) {
+		document.documentElement.classList.add('tn-narrow');
+		// Keep the list short enough that the action chips and buttons stay on screen.
+		document.documentElement.style.setProperty('--tn-list-max', Math.round((window.screen.height || 640) * 0.3) + 'px');
+	}
 
 	// Same sizing as the CSS, set from script too in case the wrapper id changes between Joplin versions.
 	function sizeWrapper() {

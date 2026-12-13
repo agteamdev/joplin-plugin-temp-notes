@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Mobile:** a cleaner layout on small screens: equal-width, finger-sized buttons in two columns, date and time stack when there is no room, and the list height follows the screen height.
+
 ## 0.2.1
 
 - **Fixed (mobile):** the buttons of the deadline list and of the deadline dialog no longer run off the screen. On a phone the list now has an action selector (Edit, +1 hour, +1 day, Remove deadline) inside the dialog, and the deadline dialog has three buttons.
