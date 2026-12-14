@@ -66,7 +66,7 @@ html.tn-narrow #joplin-plugin-content, html.tn-narrow #joplin-plugin-content:has
 .tn-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; cursor: pointer; border-bottom: 1px solid var(--joplin-divider-color); }
 .tn-item:last-child { border-bottom: none; }
 .tn-item:hover, .tn-item:has(input:checked) { background: var(--joplin-background-hover); }
-.tn-item input { margin-top: 3px; }
+.tn-item input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0 0; }
 .tn-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tn-item-title { font-weight: 600; overflow-wrap: anywhere; }
 .tn-item-sub { font-size: 0.9em; opacity: 0.75; }
@@ -98,3 +98,8 @@ html.tn-narrow .tn-chip { min-height: 40px; }
 html.tn-narrow .tn-chipradio span { display: block; min-height: 40px; padding: 9px 6px; text-align: center; }
 html.tn-narrow .tn-item { padding: 10px; }
 html.tn-narrow .tn-check { min-height: 40px; }
+
+/* Log rows that cannot be restored have no radio: keep the text aligned. */
+.tn-spacer { flex: none; width: 16px; }
+.tn-item-plain { cursor: default; }
+.tn-item-plain:hover { background: transparent; }

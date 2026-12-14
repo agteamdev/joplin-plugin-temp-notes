@@ -1,6 +1,6 @@
 import joplin from 'api';
 import {
-	Deadline, FolderIndex, NoteInfo, clearDeadline, ensureMark, folderAndDescendants, getDeadline, hasAutoMarker,
+	Deadline, FolderIndex, NoteInfo, clearAutoMarker, clearDeadline, ensureMark, folderAndDescendants, getDeadline, hasAutoMarker,
 	isInProtectedFolder, listIndexedNotes, listNotesInFolder, loadFolderIndex, loadNote, parseProtectedList,
 	removeMark, setAutoMarker, setDeadline,
 } from './storage';
@@ -120,8 +120,7 @@ export class Engine {
 			if (autoActive) await this.scanAuto(settings, await getFolders(), protectedTitles);
 
 			const notes = await listIndexedNotes();
-			const next: TrackedNote[] = [];
-			const due: TrackedNote[] = [];
+			const entries: TrackedNote[] = [];
 			const now = Date.now();
 
 			for (const n of notes) {
@@ -147,9 +146,29 @@ export class Engine {
 					id: n.id, parent_id: n.parent_id, title: n.title, is_todo: n.is_todo,
 					todo_completed: n.todo_completed, deadline,
 				};
-				next.push(entry);
-				if (now > deadline.at) due.push(entry);
+				entries.push(entry);
 			}
+
+			// An automatic deadline goes away when its note is moved out of the notebook that created it.
+			const next: TrackedNote[] = [];
+			const memberOf = new Map<string, Set<string>>();
+			for (const entry of entries) {
+				const origin = entry.deadline.autoFolder;
+				if (origin) {
+					const f = await getFolders();
+					if (f.byId.has(origin)) { // if the notebook itself is gone, leave the deadline alone
+						if (!memberOf.has(origin)) memberOf.set(origin, folderAndDescendants(origin, f));
+						if (!memberOf.get(origin)!.has(entry.parent_id)) {
+							await clearDeadline(entry.id);
+							await clearAutoMarker(entry.id); // moving it back in later schedules it again
+							info(`removed the automatic deadline of ${entry.id}: moved out of its notebook`);
+							continue;
+						}
+					}
+				}
+				next.push(entry);
+			}
+			const due = next.filter(e => now > e.deadline.at);
 
 			// Drop counters for notes that are no longer indexed (deleted, or copies we cleaned).
 			const indexed = new Set(notes.map(n => n.id));
@@ -239,6 +258,12 @@ export class Engine {
 			return;
 		}
 
+		if (settings.editGuardMinutes > 0 && note.updated_time > 0
+			&& Date.now() - note.updated_time < settings.editGuardMinutes * 60 * 1000) {
+			info(`postponed ${entry.id}: edited in the last ${settings.editGuardMinutes} minute(s)`);
+			return; // try again on a later check, once the note has been left alone
+		}
+
 		try {
 			if (deadline.mode === 'permanent') {
 				if (settings.cleanRevisions) {
@@ -288,10 +313,12 @@ export class Engine {
 	}
 
 	// Applies the automatic deadline once per note. A note that already has a deadline keeps it.
-	private async autoApply(noteId: string, settings: PluginSettings, withDeadline: boolean): Promise<void> {
+	private async autoApply(noteId: string, settings: PluginSettings, withDeadline: boolean, folderId: string): Promise<void> {
 		if (await hasAutoMarker(noteId)) return;
 		if (withDeadline && !(await getDeadline(noteId))) {
-			await setDeadline(noteId, { at: floorToMinute(Date.now()) + settings.autoHours * HOUR, mode: settings.autoMode });
+			await setDeadline(noteId, {
+				at: floorToMinute(Date.now()) + settings.autoHours * HOUR, mode: settings.autoMode, autoFolder: folderId,
+			});
 		}
 		await setAutoMarker(noteId);
 	}
@@ -299,7 +326,7 @@ export class Engine {
 	private async scanAuto(settings: PluginSettings, folders: FolderIndex, protectedTitles: Set<string>): Promise<void> {
 		for (const n of await this.notesOfAutoNotebook(settings.autoNotebook, folders, protectedTitles)) {
 			if (this.autoSeen.has(n.id)) continue;
-			await this.autoApply(n.id, settings, true);
+			await this.autoApply(n.id, settings, true, settings.autoNotebook);
 			this.autoSeen.add(n.id);
 		}
 	}
@@ -318,7 +345,7 @@ export class Engine {
 	async autoSetup(folderId: string, settings: PluginSettings, applyToExisting: boolean): Promise<void> {
 		const folders = await loadFolderIndex();
 		for (const n of await this.notesOfAutoNotebook(folderId, folders, parseProtectedList(settings.protectedNotebooks))) {
-			await this.autoApply(n.id, settings, applyToExisting);
+			await this.autoApply(n.id, settings, applyToExisting, folderId);
 		}
 		this.resetAuto();
 	}

@@ -86,16 +86,39 @@ export function buildListHtml(rows: ListRow[], notices: string[] = [], withActio
 		${noticeHtml}${body}</div>`;
 }
 
-export function buildLogHtml(rows: { title: string; id: string; deadline: string; deletedAt: string; mode: string }[]): string {
+export interface LogRow {
+	id: string;
+	title: string;
+	deletedAt: string;
+	deadline: string;
+	permanent: boolean;
+	modeLabel: string;
+	restorable: boolean; // moved to the trash and still there
+}
+
+export function buildLogHtml(rows: LogRow[]): string {
+	let firstRestorable = true;
+	const items = rows.map(r => {
+		const radio = r.restorable
+			? `<input type="radio" name="sel" value="${escapeHtml(r.id)}" ${firstRestorable ? 'checked' : ''}>`
+			: '<span class="tn-spacer"></span>';
+		if (r.restorable) firstRestorable = false;
+		const badges = `<span class="tn-badge ${r.permanent ? 'tn-badge-danger' : ''}">${escapeHtml(r.modeLabel)}</span>`
+			+ (r.restorable ? ` <span class="tn-badge">${escapeHtml(t('log.inTrash'))}</span>` : '');
+		return `
+			<${r.restorable ? 'label' : 'div'} class="tn-item ${r.restorable ? '' : 'tn-item-plain'}">
+				${radio}
+				<span class="tn-item-main">
+					<span class="tn-item-title">${escapeHtml(r.title)}</span>
+					<span class="tn-item-sub">${escapeHtml(r.deletedAt)} ${badges}</span>
+					<span class="tn-mono">${escapeHtml(r.id)}</span>
+				</span>
+			</${r.restorable ? 'label' : 'div'}>`;
+	}).join('');
 	const body = rows.length
-		? `<div class="tn-tablewrap"><table class="tn-log"><thead><tr>
-			<th>${escapeHtml(t('log.colTitle'))}</th><th>${escapeHtml(t('log.colDeadline'))}</th>
-			<th>${escapeHtml(t('log.colDeleted'))}</th><th>${escapeHtml(t('log.colMode'))}</th><th>${escapeHtml(t('log.colId'))}</th>
-		</tr></thead><tbody>${rows.map(r => `<tr>
-			<td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.deadline)}</td><td>${escapeHtml(r.deletedAt)}</td>
-			<td>${escapeHtml(r.mode)}</td><td class="tn-mono">${escapeHtml(r.id)}</td></tr>`).join('')}</tbody></table></div>`
+		? `<form name="tnLog"><div class="tn-list">${items}</div></form>`
 		: `<p class="tn-sub">${escapeHtml(t('log.empty'))}</p>`;
-	return `<div class="tn-root tn-wide">
+	return `<div class="tn-root tn-w600">
 		<div class="tn-title"><i class="fas fa-history"></i><span>${escapeHtml(t('log.title'))}</span></div>
 		<p class="tn-sub">${escapeHtml(t('log.note'))}</p>${body}</div>`;
 }

@@ -18,6 +18,7 @@ export interface PluginSettings {
 	cleanRevisions: boolean;
 	syncGuardMinutes: number;
 	bulkConfirmCount: number;
+	editGuardMinutes: number;
 	autoNotebook: string;
 	autoHours: number;
 	autoMode: Mode;
@@ -29,7 +30,7 @@ export interface PluginSettings {
 
 const KEYS: (keyof PluginSettings)[] = [
 	'tickMinutes', 'defaultMode', 'completedTodo', 'warnPermanent', 'protectedNotebooks',
-	'logEnabled', 'logMax', 'logTitles', 'cleanRevisions', 'syncGuardMinutes', 'bulkConfirmCount',
+	'logEnabled', 'logMax', 'logTitles', 'cleanRevisions', 'syncGuardMinutes', 'bulkConfirmCount', 'editGuardMinutes',
 	'autoNotebook', 'autoHours', 'autoMode', 'markTitles', 'permanentConfirmed', 'autoConfirmed', 'deletionLog',
 ];
 
@@ -75,6 +76,11 @@ export async function registerSettings(folderOptions: Record<string, string>): P
 			section: SECTION, public: true, type: SettingItemType.Int, value: 5,
 			minimum: 0, maximum: 1000, step: 1,
 			label: t('settings.bulk.label'), description: t('settings.bulk.desc'),
+		},
+		editGuardMinutes: {
+			section: SECTION, public: true, type: SettingItemType.Int, value: 5,
+			minimum: 0, maximum: 120, step: 1,
+			label: t('settings.editGuard.label'), description: t('settings.editGuard.desc'),
 		},
 		autoNotebook: {
 			section: SECTION, public: true, type: SettingItemType.String, value: AUTO_OFF,
@@ -142,6 +148,7 @@ export async function readSettings(): Promise<PluginSettings> {
 		cleanRevisions: !!v.cleanRevisions,
 		syncGuardMinutes: num(v.syncGuardMinutes, 30, 0, 1440),
 		bulkConfirmCount: num(v.bulkConfirmCount, 5, 0, 1000),
+		editGuardMinutes: num(v.editGuardMinutes, 5, 0, 120),
 		autoNotebook: String(v.autoNotebook || AUTO_OFF),
 		autoHours: num(v.autoHours, 24, 1, 8760),
 		autoMode: oneOf(v.autoMode, ['trash', 'permanent'] as const, 'trash'),

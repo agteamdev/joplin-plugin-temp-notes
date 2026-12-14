@@ -105,6 +105,15 @@ const en: Record<string, string> = {
 	'log.noTitle': '(not stored)',
 	'log.clear': 'Clear log',
 	'confirm.clearLog': 'Clear the whole deletion log?',
+
+	'settings.editGuard.label': 'Don\'t delete a note edited in the last (minutes)',
+	'settings.editGuard.desc': 'A note you are still working on is left alone and deleted once it has been untouched for this long. 0 turns it off.',
+	'log.restore': 'Restore',
+	'log.inTrash': 'in trash',
+	'log.restoreMissing': 'The note is no longer in the trash.',
+	'log.restoreNoFolder': 'The notebook of this note no longer exists, so it was not restored. Restore it from the Joplin trash.',
+	'log.restoreFailed': 'Could not restore the note. Restore it from the Joplin trash.',
+	'list.logBtn': 'Log…',
 };
 
 export default en;

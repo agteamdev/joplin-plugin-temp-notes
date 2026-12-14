@@ -35,10 +35,9 @@
 		var wrap = document.getElementById('joplin-plugin-content');
 		if (!wrap) return;
 		var narrow = document.documentElement.classList.contains('tn-narrow');
-		var wide = !!document.querySelector('.tn-wide');
 		var w500 = !!document.querySelector('.tn-w500');
 		var w600 = !!document.querySelector('.tn-w600');
-		wrap.style.minWidth = (narrow ? 280 : (wide ? 760 : (w600 ? 600 : (w500 ? 500 : 440)))) + 'px';
+		wrap.style.minWidth = (narrow ? 280 : (w600 ? 600 : (w500 ? 500 : 440))) + 'px';
 	}
 	sizeWrapper();
 

@@ -105,6 +105,15 @@ const ru: Record<string, string> = {
 	'log.noTitle': '(не сохраняется)',
 	'log.clear': 'Очистить журнал',
 	'confirm.clearLog': 'Очистить весь журнал удалений?',
+
+	'settings.editGuard.label': 'Не удалять заметку, которую меняли за последние (минуты)',
+	'settings.editGuard.desc': 'Заметку, с которой вы ещё работаете, не трогают: её удалят, когда её не меняли столько времени. 0 отключает.',
+	'log.restore': 'Вернуть',
+	'log.inTrash': 'в корзине',
+	'log.restoreMissing': 'Заметки уже нет в корзине.',
+	'log.restoreNoFolder': 'Блокнота этой заметки больше нет, поэтому её не вернули. Верните её из корзины Joplin.',
+	'log.restoreFailed': 'Не удалось вернуть заметку. Верните её из корзины Joplin.',
+	'list.logBtn': 'Журнал…',
 };
 
 export default ru;

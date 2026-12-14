@@ -105,6 +105,15 @@ const uk: Record<string, string> = {
 	'log.noTitle': '(не зберігається)',
 	'log.clear': 'Очистити журнал',
 	'confirm.clearLog': 'Очистити весь журнал видалень?',
+
+	'settings.editGuard.label': 'Не видаляти нотатку, яку змінювали протягом останніх (хвилин)',
+	'settings.editGuard.desc': 'Нотатку, з якою ви ще працюєте, не чіпають: її видалять, коли її не змінювали стільки часу. 0 вимикає.',
+	'log.restore': 'Повернути',
+	'log.inTrash': 'у смітнику',
+	'log.restoreMissing': 'Нотатки вже немає у смітнику.',
+	'log.restoreNoFolder': 'Записника цієї нотатки більше немає, тому її не повернуто. Поверніть її зі смітника Joplin.',
+	'log.restoreFailed': 'Не вдалося повернути нотатку. Поверніть її зі смітника Joplin.',
+	'list.logBtn': 'Журнал…',
 };
 
 export default uk;

@@ -10,6 +10,9 @@ export interface Deadline {
 	// Id of the note the deadline was set on (format 2+). Duplicating a note in
 	// Joplin copies its plugin data, so a mismatch means "this is a copy".
 	owner?: string;
+	// Id of the notebook whose automatic rule created this deadline. If the note is moved out of
+	// that notebook (and its sub-notebooks), the deadline is removed. Absent for deadlines you set yourself.
+	autoFolder?: string;
 }
 
 export interface NoteInfo {
@@ -19,9 +22,10 @@ export interface NoteInfo {
 	is_todo: number;
 	todo_completed: number;
 	deleted_time: number;
+	updated_time: number;
 }
 
-export const NOTE_FIELDS = ['id', 'parent_id', 'title', 'is_todo', 'todo_completed', 'deleted_time'];
+export const NOTE_FIELDS = ['id', 'parent_id', 'title', 'is_todo', 'todo_completed', 'deleted_time', 'updated_time'];
 
 // The deadline lives in note user data (synced, independent of the note body).
 // A plugin-owned tag is the queryable index of notes that have a deadline.
@@ -46,7 +50,9 @@ export function normalizeDeadline(raw: any): Deadline | null {
 	case 2: {
 		if (typeof raw.at !== 'number' || !isFinite(raw.at) || typeof raw.nid !== 'string' || !raw.nid) return null;
 		const mode: Mode = raw.mode === 'permanent' ? 'permanent' : 'trash';
-		return { at: raw.at, mode, owner: raw.nid };
+		const deadline: Deadline = { at: raw.at, mode, owner: raw.nid };
+		if (typeof raw.af === 'string' && raw.af) deadline.autoFolder = raw.af;
+		return deadline;
 	}
 	default:
 		return null;
@@ -143,6 +149,12 @@ export async function hasAutoMarker(noteId: string): Promise<boolean> {
 	}
 }
 
+export async function clearAutoMarker(noteId: string): Promise<void> {
+	try {
+		await joplin.data.userDataDelete(ModelType.Note, noteId, AUTO_KEY);
+	} catch (_e) { /* no marker */ }
+}
+
 export async function setAutoMarker(noteId: string): Promise<void> {
 	await joplin.data.userDataSet(ModelType.Note, noteId, AUTO_KEY, { v: 1, nid: noteId });
 }
@@ -155,7 +167,8 @@ export async function listNotesInFolder(folderId: string): Promise<NoteInfo[]> {
 export async function extendDeadline(noteId: string, deltaMs: number, now: number = Date.now()): Promise<boolean> {
 	const current = await getDeadline(noteId);
 	if (!current) return false;
-	await setDeadline(noteId, { at: Math.max(current.at, now) + deltaMs, mode: current.mode });
+	// A time change keeps the origin of the deadline (automatic or not).
+	await setDeadline(noteId, { at: Math.max(current.at, now) + deltaMs, mode: current.mode, autoFolder: current.autoFolder });
 	return true;
 }
 
@@ -185,6 +198,7 @@ export async function getDeadline(noteId: string): Promise<Deadline | null> {
 async function writeDeadline(noteId: string, deadline: Deadline): Promise<void> {
 	await joplin.data.userDataSet(ModelType.Note, noteId, USERDATA_KEY, {
 		v: CURRENT_FORMAT, at: deadline.at, mode: deadline.mode, nid: noteId,
+		...(deadline.autoFolder ? { af: deadline.autoFolder } : {}),
 	});
 }
 
@@ -281,4 +295,25 @@ export function parseProtectedList(raw: string): Set<string> {
 			.map(s => s.trim().toLowerCase())
 			.filter(Boolean),
 	);
+}
+
+export type RestoreResult = 'restored' | 'missing' | 'no-folder' | 'failed';
+
+// Brings a note back from the trash by clearing its deleted_time, then checks that it worked.
+export async function restoreFromTrash(noteId: string): Promise<RestoreResult> {
+	const note = await loadNote(noteId);
+	if (!note) return 'missing';
+	if (!(note.deleted_time > 0)) return 'restored';
+	try {
+		await joplin.data.get(['folders', note.parent_id], { fields: ['id'] });
+	} catch (_e) {
+		return 'no-folder'; // the notebook is gone: restoring would leave an orphan
+	}
+	try {
+		await joplin.data.put(['notes', noteId], null, { deleted_time: 0 });
+	} catch (_e) {
+		return 'failed';
+	}
+	const after = await loadNote(noteId);
+	return after && !(after.deleted_time > 0) ? 'restored' : 'failed';
 }

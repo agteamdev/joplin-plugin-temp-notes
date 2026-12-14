@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fixed:** moving a note out of the automatic notebook now removes its automatic deadline (a deadline set by hand stays, and moving the note back schedules it again). Deadlines created by earlier versions do not record their origin and are not removed this way.
+- A note edited in the last few minutes is not deleted (setting, default 5 minutes): it waits until it has been left alone.
+- Restore notes from the deletion log: entries moved to the trash and still there can be brought back with **Restore**. The log is now a list, and on a phone it opens from the **Log...** button of the deadline list.
 - **Mobile:** a cleaner layout on small screens: equal-width, finger-sized buttons in two columns, date and time stack when there is no room, and the list height follows the screen height.
 
 ## 0.2.1

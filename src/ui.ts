@@ -3,13 +3,13 @@ import { t } from './i18n';
 import { readSettings } from './settings';
 import {
 	Deadline, Mode, NoteInfo, clearDeadline, extendDeadline, folderAndDescendants, getDeadline, isInProtectedFolder,
-	loadFolderIndex, loadNote, parseProtectedList, setDeadline,
+	loadFolderIndex, loadNote, parseProtectedList, restoreFromTrash, setDeadline,
 } from './storage';
 import { stripMark } from './titleMark';
 import {
 	HOUR, DAY, Units, floorToMinute, formatLocal, formatRemaining, parseLocalDateTime, toDateInput, toTimeInput,
 } from './time';
-import { buildDialogHtml, buildListHtml, buildLogHtml } from './dialogHtml';
+import { LogRow, buildDialogHtml, buildListHtml, buildLogHtml } from './dialogHtml';
 import { clearLog, readLog } from './log';
 import { Engine, TrackedNote } from './engine';
 import { AUTO_OFF } from './settings';
@@ -36,7 +36,6 @@ export async function createDialogs(): Promise<Dialogs> {
 	await joplin.views.dialogs.addScript(list, './webview/dialog.js');
 	const log = await joplin.views.dialogs.create('tempNotesLogDialog');
 	await joplin.views.dialogs.addScript(log, './webview/dialog.css');
-	await joplin.views.dialogs.addScript(log, './webview/dialog-wide.css');
 	await joplin.views.dialogs.addScript(log, './webview/dialog.js');
 	return { deadline, list, log };
 }
@@ -182,6 +181,8 @@ export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<voi
 		await joplin.views.dialogs.setButtons(dialogs.list, mobile
 			? [
 				...(rows.length ? [{ id: 'ok', title: t('dialog.ok') }] : []),
+				// The Tools menu does not exist on a phone, so the log is reached from here.
+				{ id: 'log', title: t('list.logBtn') },
 				{ id: 'close', title: t('list.close') },
 			]
 			: [
@@ -195,6 +196,10 @@ export async function runListFlow(dialogs: Dialogs, engine: Engine): Promise<voi
 			]);
 		const result: any = await joplin.views.dialogs.open(dialogs.list);
 		if (result.id === 'close') return;
+		if (result.id === 'log') {
+			await showLog(dialogs);
+			continue;
+		}
 
 		const form = (result.formData && result.formData.tnList) || {};
 		const id = String(form.sel || '');
@@ -231,24 +236,50 @@ export async function runCancelNotebook(engine: Engine): Promise<void> {
 	await engine.refresh();
 }
 
+const LOG_RESTORE_CHECK_LIMIT = 100; // only the newest entries are checked against the trash
+
 export async function showLog(dialogs: Dialogs): Promise<void> {
 	for (;;) {
 		const entries = (await readLog()).slice().reverse();
-		const rows = entries.map(e => ({
-			title: e.title !== undefined ? e.title : t('log.noTitle'),
-			id: e.id,
-			deadline: formatLocal(e.deadline),
-			deletedAt: formatLocal(e.deletedAt),
-			mode: t(e.mode === 'permanent' ? 'panel.permanent' : 'panel.trash'),
-		}));
+		const rows: LogRow[] = [];
+		for (let i = 0; i < entries.length; i++) {
+			const e = entries[i];
+			let restorable = false;
+			if (e.mode === 'trash' && i < LOG_RESTORE_CHECK_LIMIT) {
+				const n = await loadNote(e.id);
+				restorable = !!n && n.deleted_time > 0;
+			}
+			rows.push({
+				id: e.id,
+				title: e.title !== undefined ? e.title : t('log.noTitle'),
+				deletedAt: formatLocal(e.deletedAt),
+				deadline: formatLocal(e.deadline),
+				permanent: e.mode === 'permanent',
+				modeLabel: t(e.mode === 'permanent' ? 'panel.permanent' : 'panel.trash'),
+				restorable,
+			});
+		}
+
 		await joplin.views.dialogs.setHtml(dialogs.log, buildLogHtml(rows));
 		await joplin.views.dialogs.setButtons(dialogs.log, [
-			{ id: 'close', title: t('log.close') },
+			...(rows.some(r => r.restorable) ? [{ id: 'restore', title: t('log.restore') }] : []),
 			...(rows.length ? [{ id: 'clear', title: t('log.clear') }] : []),
+			{ id: 'close', title: t('log.close') },
 		]);
 		const result: any = await joplin.views.dialogs.open(dialogs.log);
-		if (result.id !== 'clear') return;
-		if (await confirm(t('confirm.clearLog'))) await clearLog();
+
+		if (result.id === 'clear') {
+			if (await confirm(t('confirm.clearLog'))) await clearLog();
+		} else if (result.id === 'restore') {
+			const id = result.formData && result.formData.tnLog ? String(result.formData.tnLog.sel || '') : '';
+			if (!id) continue;
+			const outcome = await restoreFromTrash(id);
+			if (outcome === 'missing') await message(t('log.restoreMissing'));
+			else if (outcome === 'no-folder') await message(t('log.restoreNoFolder'));
+			else if (outcome === 'failed') await message(t('log.restoreFailed'));
+		} else {
+			return;
+		}
 	}
 }
 

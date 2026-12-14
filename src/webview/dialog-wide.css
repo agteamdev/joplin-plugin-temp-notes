@@ -1,3 +1,0 @@
-/* Extra width for the deletion log table. Loaded after dialog.css. */
-#joplin-plugin-content { min-width: 760px; }
-html.tn-narrow #joplin-plugin-content { min-width: 280px; }
