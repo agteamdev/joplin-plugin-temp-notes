@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # --ignore-scripts: the "prepare" hook would build the plugin; it is built explicitly below.
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+      - run: npm run release:check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-build
+          path: release/*.jpl
+          if-no-files-found: error

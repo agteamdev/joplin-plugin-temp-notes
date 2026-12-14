@@ -165,10 +165,12 @@ Phones have room for only a few dialog buttons, so on mobile the list works a li
 
 ```bash
 npm install
-npm run dist
+npm run dist        # builds publish/joplin-plugin-temp-notes.jpl
+npm run typecheck
+npm test
 ```
 
-This builds the plugin into `publish/joplin-plugin-temp-notes.jpl`. To try it in Joplin, use `Tools > Options > Plugins > Install from file`, or load the project folder in [development mode](https://joplinapp.org/help/api/references/development_mode).
+`npm run dist` also writes a copy named with the version, such as `release/joplin-plugin-temp-notes-0.2.1.jpl`, which is the file attached to GitHub releases. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, translations and the release steps. To try the plugin in Joplin, use `Tools > Options > Plugins > Install from file`, or load the project folder in [development mode](https://joplinapp.org/help/api/references/development_mode).
 
 ## Notes
 

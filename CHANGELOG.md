@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Development: automated tests (`npm test`), a GitHub Actions check (types, tests, build), a contributing guide with a translation how-to, a bug report template.
+- Development: `npm run dist` also writes `release/joplin-plugin-temp-notes-<version>.jpl`, a copy with the version in its name for GitHub releases. It is outside `publish/`, so the npm package is unchanged.
 - **Fixed:** moving a note out of the automatic notebook now removes its automatic deadline (a deadline set by hand stays, and moving the note back schedules it again). Deadlines created by earlier versions do not record their origin and are not removed this way.
 - A note edited in the last few minutes is not deleted (setting, default 5 minutes): it waits until it has been left alone.
 - Restore notes from the deletion log: entries moved to the trash and still there can be brought back with **Restore**. The log is now a list, and on a phone it opens from the **Log...** button of the deadline list.

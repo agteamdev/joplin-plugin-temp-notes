@@ -15,7 +15,11 @@
     "dist": "webpack --env joplin-plugin-config=buildMain && webpack --env joplin-plugin-config=buildExtraScripts && webpack --env joplin-plugin-config=createArchive",
     "prepare": "npm run dist",
     "updateVersion": "webpack --env joplin-plugin-config=updateVersion",
-    "update": "npm install -g generator-joplin && yo joplin --node-package-manager npm --update --force"
+    "update": "npm install -g generator-joplin && yo joplin --node-package-manager npm --update --force",
+    "typecheck": "tsc --noEmit --skipLibCheck -p tsconfig.json",
+    "test": "tsc -p tests/tsconfig.json && node --test .test-build/tests/*.test.js",
+    "postdist": "node scripts/release-asset.js",
+    "release:check": "node scripts/release-asset.js --strict"
   },
   "license": "MIT",
   "keywords": [
