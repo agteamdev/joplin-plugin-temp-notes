@@ -170,7 +170,7 @@ npm run typecheck
 npm test
 ```
 
-`npm run dist` also writes a copy named with the version, such as `release/joplin-plugin-temp-notes-0.2.1.jpl`, which is the file attached to GitHub releases. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, translations and the release steps. To try the plugin in Joplin, use `Tools > Options > Plugins > Install from file`, or load the project folder in [development mode](https://joplinapp.org/help/api/references/development_mode).
+`npm run dist` also writes a copy with the plugin version in its name, `release/joplin-plugin-temp-notes-<version>.jpl`, which is the file attached to GitHub releases. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, translations and the release steps. To try the plugin in Joplin, use `Tools > Options > Plugins > Install from file`, or load the project folder in [development mode](https://joplinapp.org/help/api/references/development_mode).
 
 ## Notes
 

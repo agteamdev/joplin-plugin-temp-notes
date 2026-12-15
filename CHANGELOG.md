@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Development: automated tests (`npm test`), a GitHub Actions check (types, tests, build), a contributing guide with a translation how-to, a bug report template.
 - Development: `npm run dist` also writes `release/joplin-plugin-temp-notes-<version>.jpl`, a copy with the version in its name for GitHub releases. It is outside `publish/`, so the npm package is unchanged.

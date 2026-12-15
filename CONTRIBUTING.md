@@ -11,8 +11,8 @@ npm run typecheck   # TypeScript check without building
 npm test            # unit tests (they use a small fake of the Joplin API, no Joplin needed)
 ```
 
-`npm run dist` also writes a copy with the version in its name to `release/`, for example
-`release/joplin-plugin-temp-notes-0.2.1.jpl`. That folder is not part of the npm package and is ignored by git.
+`npm run dist` also writes a copy with the version in its name to `release/`, as
+`release/joplin-plugin-temp-notes-<version>.jpl`. That folder is not part of the npm package and is ignored by git.
 
 To try the plugin in Joplin, use `Tools > Options > Plugins > Install from file` with the `.jpl` file, or load the project
 folder in [development mode](https://joplinapp.org/help/api/references/development_mode).
@@ -36,5 +36,10 @@ The plugin picks the language from the Joplin language setting and falls back to
 
 ## Releases
 
-Releases are made by the maintainer. In short: bump the version (`npm run updateVersion`), update `CHANGELOG.md`, run
-`npm run release:check`, attach the file from `release/` to the GitHub release, then `npm publish`.
+Releases are made by the maintainer. In short:
+
+1. Set the new version in `package.json` and in `src/manifest.json` (they must match): for example
+   `npm version <x.y.z> --no-git-tag-version` and edit the manifest, or `npm run updateVersion` for a patch bump.
+2. Update `CHANGELOG.md`.
+3. `npm run dist` and `npm run release:check`.
+4. Attach the file from `release/` to the GitHub release, then `npm publish`.
